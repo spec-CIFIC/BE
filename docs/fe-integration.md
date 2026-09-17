@@ -12,8 +12,8 @@
 
 | 종류 | 발급처 | 저장 위치 | 용도 |
 |---|---|---|---|
-| `accessToken` (JWT) | Supabase Auth | 메모리 또는 httpOnly 쿠키 | 로그인 유저 API 호출 |
-| `sessionToken` | `POST /api/v1/sessions` | `localStorage` | 비로그인 입문자 풀이 저장 |
+| `accessToken` (JWT) | Supabase Auth | `SecureStore` | 로그인 유저 API 호출 |
+| `sessionToken` | `POST /api/v1/sessions` | `AsyncStorage` | 비로그인 입문자 풀이 저장 |
 
 ### 요청 헤더 규칙
 
@@ -35,9 +35,9 @@ X-Session-Token: {sessionToken}
 첫 화면
   ├── "처음 이용해요" (입문자 플로우 — /intro/*)
   │     1. POST /api/v1/intro/sessions → sessionToken 발급
-  │     2. localStorage에 'cific_session_token' 키로 저장
+  │     2. AsyncStorage에 'cific_session_token' 키로 저장
   │     3. POST /api/v1/intro/subject { subjectId } → 시험 과목 선택 (선행)
-  │        └ 선택 과목을 localStorage 'cific_selected_subject_id'에 함께 저장
+  │        └ 선택 과목을 AsyncStorage 'cific_selected_subject_id'에 함께 저장
   │     4. GET /api/v1/intro/concepts → 선택 과목의 개념 목록 수신
   │     5. POST /api/v1/intro/self-diagnosis → 약점 개념 선택 저장
   │     6. GET /api/v1/intro/questions → 진단 문제 10개 수신
@@ -46,7 +46,7 @@ X-Session-Token: {sessionToken}
   │     9. 회원가입 → Supabase Auth
   │     10. POST /api/v1/auth/register { subjectId } → 3에서 고른 과목 그대로 전달
   │     11. POST /api/v1/auth/merge → 데이터 병합 (X-Session-Token + Bearer)
-  │     12. localStorage에서 세션·과목 키 삭제
+  │     12. AsyncStorage에서 세션·과목 키 삭제
   │     13. 대시보드 이동
   │
   └── "기존 회원이에요 / 회원가입"
@@ -211,7 +211,7 @@ const detail = await get(
 ```ts
 // 입문자 진입 시 1회 호출. 인증 헤더 불필요.
 const { sessionToken, expiresAt } = await post('/api/v1/intro/sessions')
-localStorage.setItem('cific_session_token', sessionToken)
+await AsyncStorage.setItem('cific_session_token', sessionToken)
 ```
 
 #### `POST /api/v1/intro/subject`
@@ -221,7 +221,7 @@ await post('/api/v1/intro/subject',
   { subjectId: 1 },
   { headers: { 'X-Session-Token': sessionToken } }
 )
-localStorage.setItem('cific_selected_subject_id', String(1))
+await AsyncStorage.setItem('cific_selected_subject_id', String(1))
 ```
 
 #### `GET /api/v1/intro/concepts`
@@ -285,10 +285,25 @@ await post('/api/v1/auth/register',
 
 #### `POST /api/v1/attempts`
 ```ts
-// 로그인 유저 풀이 제출
-await post('/api/v1/attempts', body, {
-  headers: { Authorization: `Bearer ${accessToken}` }
-})
+// 로그인 유저 풀이 제출. 201 반환.
+// side effect:
+//   - MASTERY EMA 갱신 (정답 여부 무관)
+//   - 오답 시: WRONGNOTE upsert (오답노트 자동 생성 또는 갱신)
+//   - 정답 + 기존 오답노트 있는 경우: 에빙하우스 복습 간격 advance
+const attempt = await post(
+  '/api/v1/attempts',
+  { questionId, selectedIndex, durationMs },   // durationMs 선택
+  { headers: { Authorization: `Bearer ${accessToken}` } }
+)
+// attempt: {
+//   id,             // attempt ID
+//   questionId,
+//   selectedIndex,
+//   durationMs,     // null 가능
+//   userId,
+//   isCorrect,      // 정답 여부 — 결과 화면 렌더링에 사용
+//   createdAt
+// }
 ```
 
 ### 병합
@@ -296,7 +311,7 @@ await post('/api/v1/attempts', body, {
 #### `POST /api/v1/auth/merge`
 ```ts
 // 회원가입 직후 1회 호출. Bearer + X-Session-Token 둘 다 필요.
-const sessionToken = localStorage.getItem('cific_session_token')
+const sessionToken = await AsyncStorage.getItem('cific_session_token')
 if (sessionToken) {
   await post('/api/v1/auth/merge', null, {
     headers: {
@@ -304,7 +319,7 @@ if (sessionToken) {
       'X-Session-Token': sessionToken,
     }
   })
-  localStorage.removeItem('cific_session_token')
+  await AsyncStorage.multiRemove(['cific_session_token', 'cific_selected_subject_id'])
 }
 ```
 
@@ -412,14 +427,12 @@ FE는 이 값을 기준으로 단원 학습 화면에서 강조 표시 여부를
 ### STUDY_PLAN 등록/해제
 
 ```ts
-// 주요 개념 일괄 등록 (여러 개 선택 후 한 번에 저장). 이미 등록된 concept은 무시됨.
+// 주요 개념 목록 전체 교체. 받은 목록으로 기존 전체를 덮어씀.
+// 빈 배열 허용 — 전체 해제.
 // 존재하지 않는 conceptId 포함 시 404 STUDY_PLAN_CONCEPT_NOT_FOUND.
-// 응답: 201, 갱신된 전체 목록 { items: [{ conceptId, conceptName, createdAt }] }
-POST /api/v1/study-plan
+// 응답: 200, 갱신된 전체 목록 { items: [{ conceptId, conceptName, createdAt }] }
+PUT /api/v1/study-plan
 { "conceptIds": [3, 5, 8] }
-
-// 주요 개념 해제. 등록되지 않은 concept이면 404 STUDY_PLAN_NOT_FOUND. 성공 시 204.
-DELETE /api/v1/study-plan/{conceptId}
 
 // 현재 주요 개념 목록 조회 → { items: [{ conceptId, conceptName, createdAt }] }
 GET /api/v1/study-plan
@@ -484,12 +497,16 @@ await patch('/api/v1/review/wrongnotes/12', { userMemo: '선입선출법 기말�
 
 ---
 
-## 7. localStorage 키 목록
+## 7. 로컬 스토리지 키 목록
 
-| 키 | 값 | 삭제 시점 |
-|---|---|---|
-| `cific_session_token` | 익명 세션 토큰 | merge 완료 후 |
-| `cific_selected_subject_id` | 입문자가 선택한 과목 id | merge 완료 후 |
+Expo 네이티브(iOS/Android)에서 `localStorage`는 없다. 아래 용도에 맞게 구분해서 사용한다.
+
+| 키 | 저장소 | 값 | 삭제 시점 |
+|---|---|---|---|
+| `cific_session_token` | `AsyncStorage` | 익명 세션 토큰 | merge 완료 후 |
+| `cific_selected_subject_id` | `AsyncStorage` | 입문자가 선택한 과목 id | merge 완료 후 |
+
+`accessToken`은 Supabase SDK가 `SecureStore`에 자동 관리한다. FE에서 직접 읽거나 쓰지 않는다.
 
 ---
 
@@ -497,7 +514,9 @@ await patch('/api/v1/review/wrongnotes/12', { userMemo: '선입선출법 기말�
 
 | 코드 | HTTP | FE 처리 |
 |---|---|---|
-| `UNAUTHORIZED` | 401 | 로그인 페이지로 리다이렉트 |
+| `EXPIRED_TOKEN` | 401 | access token 만료 → `supabase.auth.refreshSession()` 호출 후 원래 요청 재시도. refresh 실패 시 로그인 |
+| `INVALID_TOKEN` | 401 | 위조·형식 오류 → 즉시 로그인 화면 |
+| `UNAUTHORIZED` | 401 | 토큰 없음 → 즉시 로그인 화면 |
 | `SESSION_TOKEN_REQUIRED` | 400 | X-Session-Token 헤더 누락 — 세션 재발급 유도 |
 | `INVALID_SESSION` | 401 | 존재하지 않는 세션 — 재발급 유도 |
 | `SESSION_EXPIRED` | 401 | 세션 만료 → 재발급 또는 회원가입 유도 |

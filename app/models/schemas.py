@@ -324,8 +324,8 @@ class WrongnoteFavoriteUpdateRequest(BaseModel):
 
 # ===== STUDY_PLAN (주요 개념) =====
 
-class StudyPlanCreateRequest(BaseModel):
-    """주요 개념 일괄 등록 요청"""
+class StudyPlanReplaceRequest(BaseModel):
+    """주요 개념 전체 교체 요청. 빈 배열이면 전체 해제."""
     conceptIds: list[int]
 
 
