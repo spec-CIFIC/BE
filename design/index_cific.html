@@ -2412,6 +2412,11 @@ body {
     기말재고자산 단가결정방법
     선입선출법
   "
+  data-choices='["선입선출법은 물가 상승 시 매출원가가 낮아진다","후입선출법은 물가 상승 시 기말재고자산이 낮게 평가된다","선입선출법은 물가 상승 시 기말재고자산이 낮게 평가된다","가중평균법에서 이동평균법은 계속기록법에만 적용된다"]'
+  data-correct="3"
+  data-wrong="1"
+  data-explanation="선입선출법은 오래된 원가로 매출원가를, 최근 원가로 기말재고를 평가하므로 물가 상승 시 기말재고자산이 높게 평가됩니다."
+  data-date="2024.08.20"
 >
 
   <div
@@ -2528,21 +2533,8 @@ body {
       mt-3
       border-t
       border-line
-      text-[11px]
-      text-sub
-      leading-relaxed
     "
-  >
-
-    <b class="text-[#D85B62]">
-      정답 3번.
-    </b>
-
-    선입선출법의
-    기말재고자산 평가 특성을
-    다시 확인하세요.
-
-  </div>
+  ></div>
 
 
   <!-- COMMENT -->
@@ -2647,6 +2639,11 @@ body {
     면세포기
     면세포기에 대한 설명
   "
+  data-choices='["면세포기는 세무서장에게 신고만 하면 즉시 효력이 생긴다","면세포기를 한 사업자는 신청일로부터 3년간 면세를 적용받지 못한다","면세포기를 하면 의제매입세액 공제를 받을 수 있다","면세포기의 효력은 다음 과세기간 개시일부터 발생한다"]'
+  data-correct="2"
+  data-wrong="4"
+  data-explanation="면세포기 신청을 한 사업자는 신청일로부터 3년간 다시 면세를 적용받을 수 없습니다(부가가치세법 제28조)."
+  data-date="2024.09.03"
 >
 
   <div
@@ -2763,20 +2760,8 @@ body {
       mt-3
       border-t
       border-line
-      text-[11px]
-      text-sub
-      leading-relaxed
     "
-  >
-
-    <b class="text-[#D85B62]">
-      정답 2번.
-    </b>
-
-    면세포기 관련 요건과
-    적용기간을 다시 복습하세요.
-
-  </div>
+  ></div>
 
 
   <button
@@ -2879,6 +2864,11 @@ body {
     주주총회
     의결권
   "
+  data-choices='["주주는 서면에 의해서만 의결권을 행사할 수 있다","의결권 없는 종류주주도 이익배당에 관한 안건에서는 의결권이 없다","자기주식에 대한 의결권은 주주총회 결의로 부여할 수 있다","주주는 정관이 정하는 바에 따라 전자적 방법으로 의결권을 행사할 수 있다"]'
+  data-correct="4"
+  data-wrong="2"
+  data-explanation="상법 제368조의4에 따라 회사는 정관으로 정하는 바에 따라 주주가 총회에 출석하지 않고 전자적 방법으로 의결권을 행사할 수 있도록 할 수 있습니다."
+  data-date="2024.09.10"
 >
 
   <div
@@ -2995,21 +2985,8 @@ body {
       mt-3
       border-t
       border-line
-      text-[11px]
-      text-sub
-      leading-relaxed
     "
-  >
-
-    <b class="text-[#D85B62]">
-      정답 4번.
-    </b>
-
-    의결권의 원칙과
-    예외적인 제한 사유를
-    다시 확인하세요.
-
-  </div>
+  ></div>
 
 
   <button
@@ -3987,26 +3964,72 @@ function toast(message) {
 
 function toggleAnswer(btn) {
 
-  const area =
-    btn.nextElementSibling;
+  const area = btn.nextElementSibling;
+  const card = btn.closest('.note-item');
 
+  if (area.dataset.rendered !== 'true' && card) {
 
-  area.classList.toggle(
-    "hidden"
-  );
+    const choices     = JSON.parse(card.dataset.choices     || '[]');
+    const correct     = parseInt(card.dataset.correct);
+    const wrong       = parseInt(card.dataset.wrong);
+    const explanation = card.dataset.explanation || '';
+    const date        = card.dataset.date        || '';
 
+    let html = '<div class="space-y-2 mb-3">';
 
-  const icon =
-    btn.querySelector("i");
+    choices.forEach(function(choice, i) {
 
+      const num = i + 1;
+      let bg    = 'bg-[#F5F7FA]';
+      let icon  = '';
+      let badge = '';
+
+      if (num === correct) {
+        bg   = 'bg-[#E8F8F0]';
+        icon = '<i class="ph-bold ph-check text-[#2ECC71] text-[13px] flex-shrink-0"></i>';
+      } else if (num === wrong) {
+        bg    = 'bg-[#FFF0F0]';
+        icon  = '<i class="ph-bold ph-x text-[#D85B62] text-[13px] flex-shrink-0"></i>';
+        badge = '<span class="text-[9px] font-bold text-[#D85B62] bg-[#FFDDE0] px-1.5 py-0.5 rounded-full ml-1 flex-shrink-0">내가 선택</span>';
+      }
+
+      html +=
+        '<div class="' + bg + ' rounded-xl px-3 py-2.5 flex items-center gap-2">' +
+          icon +
+          '<span class="text-[11px] flex-1">' + num + '. ' + choice + '</span>' +
+          badge +
+        '</div>';
+
+    });
+
+    html += '</div>';
+
+    if (explanation) {
+      html +=
+        '<p class="text-[11px] text-sub leading-relaxed mb-2">' +
+          explanation +
+        '</p>';
+    }
+
+    if (date) {
+      html +=
+        '<p class="text-[10px] text-[#ABABAB]">마지막 오답: ' + date + '</p>';
+    }
+
+    area.innerHTML = html;
+    area.dataset.rendered = 'true';
+
+  }
+
+  area.classList.toggle('hidden');
+
+  const icon = btn.querySelector('i');
 
   if (icon) {
-
     icon.style.transform =
-      area.classList.contains("hidden")
-        ? "rotate(0)"
-        : "rotate(180deg)";
-
+      area.classList.contains('hidden')
+        ? 'rotate(0)'
+        : 'rotate(180deg)';
   }
 
 }
