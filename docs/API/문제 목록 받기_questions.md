@@ -40,6 +40,18 @@ URL Path: /api/v1/questions
     "questionType": "CALCULATION",
     "isAiGenerated": false,
     "createdAt": "2025-07-01T12:00:00"
+  },
+  {
+    "id": 101,
+    "subjectId": 1,
+    "conceptId": 3,
+    "stem": "다음 중 감가상각 방법으로 옳지 않은 것은?",
+    "choices": ["정액법", "정률법", "생산량비례법", "총평균법"],
+    "answerIndex": 3,
+    "explanation": "총평균법은 재고자산 평가 방법입니다.",
+    "questionType": "CALCULATION",
+    "isAiGenerated": false,
+    "createdAt": "2025-07-01T12:00:00"
   }
 ]
 ```

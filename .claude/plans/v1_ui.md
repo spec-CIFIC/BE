@@ -30,6 +30,30 @@
 - 유의: 계산문제는 검증 2단계(코드 채점)로 신뢰도 확보가 되지만, 말문제는 그 방식이 안 통한다.
   말문제 생성·검증 신뢰도 전략은 열린 과제(`platform_strategy.md`).
 
+## 전략 시트 개편 (v1 신규)
+
+> 배경: v0에서 홈 "전략 수정" 바텀시트를 주요 학습 개념(multi-select) + 반드시 맞힐 영역(single-select)으로 구현.
+> v1에서는 "비집중 영역" 섹션이 추가된다.
+
+### 비집중 영역
+
+전문직 시험 특성상 특정 개념을 의도적으로 학습에서 제외하는 전략.
+
+**FE:**
+- 전략 시트에 섹션 추가: "비집중 영역" (multi-select chips, 개념 단위)
+- 주요 학습 개념과 겹치면 경고 표시 (동일 개념을 집중/비집중 동시 선택 불가)
+
+**BE:**
+- `SKIP_PLAN` 테이블 신규 추가 — STUDY_PLAN과 동일한 패턴 `(userId, conceptId, createdAt)`
+  - `USER.skippedConceptIds` JSON 컬럼 방식은 사용하지 않음 (JOIN 쿼리 비효율, STUDY_PLAN과 불일치)
+- `PUT /skip-plan` — 전체 교체 방식 (PUT /study-plan과 동일한 인터페이스)
+- `GET /questions`에 `excludeConceptIds` 파라미터 추가: 말문제·실전 기출 모드에서 비집중 영역 개념 문제 제외
+- **단, 오답노트 복습(`GET /review/wrongnotes`, `GET /wrongnotes`)은 비집중 영역 무관** — 이미 틀린 문제는 무조건 복습
+
+**스키마 변경 발생** → `git.md` 절차 준수 (orm.py 수정 → 마이그레이션 → ERD 동기화)
+
+---
+
 ## 선행 조건
 
 - v0 완료 후 시작
