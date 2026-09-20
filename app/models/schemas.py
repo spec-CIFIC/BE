@@ -325,13 +325,15 @@ class WrongnoteFavoriteUpdateRequest(BaseModel):
 # ===== STUDY_PLAN (주요 개념) =====
 
 class StudyPlanReplaceRequest(BaseModel):
-    """주요 개념 전체 교체 요청. 빈 배열이면 전체 해제."""
+    """주요 개념 전체 교체 요청. 빈 배열이면 전체 해제. primaryConceptId 없으면 반드시 맞힐 영역 해제."""
     conceptIds: list[int]
+    primaryConceptId: Optional[int] = None
 
 
 class StudyPlanItem(BaseModel):
     conceptId: int
     conceptName: str
+    isPrimary: bool
     createdAt: datetime
 
 

@@ -1,3 +1,5 @@
+from typing import Optional
+
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,7 +25,13 @@ class StudyPlanRepository:
             delete(StudyPlan).where(StudyPlan.userId == user_id)
         )
 
-    async def create_many(self, user_id: int, concept_ids: list[int]) -> None:
-        # PUT /study-plan — 신규 concept 일괄 등록 (커밋은 서비스에서 일괄 처리)
+    async def create_many(
+        self, user_id: int, concept_ids: list[int], primary_concept_id: Optional[int] = None
+    ) -> None:
+        # PUT /study-plan — 신규 concept 일괄 등록. primary_concept_id와 일치하는 행은 isPrimary=True (커밋은 서비스에서 일괄 처리)
         for concept_id in concept_ids:
-            self.db.add(StudyPlan(userId=user_id, conceptId=concept_id))
+            self.db.add(StudyPlan(
+                userId=user_id,
+                conceptId=concept_id,
+                isPrimary=(concept_id == primary_concept_id),
+            ))

@@ -47,6 +47,7 @@ alembic downgrade <revision_id>
 | `d36265b34e19_refactor_wrongnote_replace_attemptid_.py` | WRONGNOTE.attemptId 제거 → questionId(FK→QUESTIONS) 추가, (userId, questionId) 유니크 제약 추가 (문제당 1 row upsert 구조로 변경) |
 | `02820a750686_add_wrong_count_to_wrongnote.py` | WRONGNOTE.wrongCount 추가 (오답 횟수 누적 카운터, upsert 시 +1) |
 | `ac2abe32eb91_add_updated_at_to_wrongnote.py` | WRONGNOTE.updatedAt 추가 (마지막으로 틀린 시각, upsert 시 명시 갱신) |
+| `16de5e1f9af1_add_is_primary_to_study_plan.py` | STUDY_PLAN.isPrimary Boolean 추가 ("반드시 맞힐 영역" 여부, PUT /study-plan primaryConceptId로 지정) |
 
 ## 주의 사항
 

@@ -294,6 +294,7 @@ class StudyPlan(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     userId = Column(BigInteger, ForeignKey("USER.id"), nullable=False)
     conceptId = Column(BigInteger, ForeignKey("CONCEPT.id"), nullable=False)
+    isPrimary = Column(Boolean, nullable=False, default=False)
     createdAt = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="study_plans")

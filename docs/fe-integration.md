@@ -429,12 +429,14 @@ FE는 이 값을 기준으로 단원 학습 화면에서 강조 표시 여부를
 ```ts
 // 주요 개념 목록 전체 교체. 받은 목록으로 기존 전체를 덮어씀.
 // 빈 배열 허용 — 전체 해제.
-// 존재하지 않는 conceptId 포함 시 404 STUDY_PLAN_CONCEPT_NOT_FOUND.
-// 응답: 200, 갱신된 전체 목록 { items: [{ conceptId, conceptName, createdAt }] }
+// primaryConceptId: conceptIds에 포함된 값이어야 함. 생략 시 반드시 맞힐 영역 해제.
+// 에러: 존재하지 않는 conceptId → 404 STUDY_PLAN_CONCEPT_NOT_FOUND
+//       primaryConceptId가 conceptIds에 없음 → 400 STUDY_PLAN_PRIMARY_NOT_IN_CONCEPTS
+// 응답: 200, 갱신된 전체 목록 { items: [{ conceptId, conceptName, isPrimary, createdAt }] }
 PUT /api/v1/study-plan
-{ "conceptIds": [3, 5, 8] }
+{ "conceptIds": [3, 5, 8], "primaryConceptId": 5 }
 
-// 현재 주요 개념 목록 조회 → { items: [{ conceptId, conceptName, createdAt }] }
+// 현재 주요 개념 목록 조회 → { items: [{ conceptId, conceptName, isPrimary, createdAt }] }
 GET /api/v1/study-plan
 ```
 

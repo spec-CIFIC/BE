@@ -22,4 +22,4 @@ async def replace_study_plan(
     current_user: User = Depends(get_current_user),
     study_plan_service: StudyPlanService = Depends(get_study_plan_service),
 ):
-    return await study_plan_service.replace(current_user, body.conceptIds)
+    return await study_plan_service.replace(current_user, body.conceptIds, body.primaryConceptId)

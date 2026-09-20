@@ -141,6 +141,7 @@ Table STUDY_PLAN {
   id         bigint       [pk, increment]
   userId     bigint       [not null, ref: > USER.id]
   conceptId  bigint       [not null, ref: > CONCEPT.id]
+  isPrimary  boolean      [not null, default: false, note: '"반드시 맞힐 영역" 여부. user당 최대 1개만 true (application level 보장)']
   createdAt  timestamptz  [not null]
 
   indexes {
